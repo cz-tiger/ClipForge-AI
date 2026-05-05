@@ -50,6 +50,8 @@ export default function Dashboard() {
   const [selectedTemplate, setSelectedTemplate] = useState(null);
   const [stats, setStats] = useState(null);
   const [templates, setTemplates] = useState([]);
+  const [lastTopic, setLastTopic] = useState("");
+  const [regenerating, setRegenerating] = useState(false);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -80,6 +82,21 @@ export default function Dashboard() {
   const handleGenerated = (data) => {
     setScript(data.output);
     setCredits(data.credits);
+    if (data.topic) setLastTopic(data.topic);
+  };
+
+  const handleRegenerate = async () => {
+    if (!lastTopic) return;
+    setRegenerating(true);
+    try {
+      const data = await generate.script(lastTopic, selectedTemplate?.id);
+      setScript(data.output);
+      setCredits(data.credits);
+    } catch {
+      // credits exhausted
+    } finally {
+      setRegenerating(false);
+    }
   };
 
   if (loading || !user) return null;
@@ -193,8 +210,24 @@ export default function Dashboard() {
         <div className="bg-gray-900 rounded-xl p-6 border border-gray-800">
           <div className="flex items-center justify-between mb-2">
             <h2 className="text-lg font-semibold">Generated Script</h2>
-            <CopyButton text={script} label="Copy Script" />
+            <div className="flex items-center gap-2">
+              {lastTopic && (
+                <button
+                  onClick={handleRegenerate}
+                  disabled={regenerating}
+                  className="text-xs px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 disabled:bg-gray-800/50 disabled:text-gray-600 text-gray-400 hover:text-white transition font-medium"
+                >
+                  {regenerating ? "Regenerating..." : "Regenerate"}
+                </button>
+              )}
+              <CopyButton text={script} label="Copy Script" />
+            </div>
           </div>
+          {lastTopic && (
+            <p className="text-xs text-gray-500 mb-3">
+              Topic: <span className="text-gray-400">{lastTopic}</span>
+            </p>
+          )}
           <ScriptStats text={script} />
           <div className="prose prose-invert max-w-none">
             <pre className="whitespace-pre-wrap text-gray-300 text-sm leading-relaxed font-sans">

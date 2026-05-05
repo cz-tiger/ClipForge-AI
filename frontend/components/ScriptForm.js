@@ -15,7 +15,7 @@ export default function ScriptForm({ templateId, onGenerated }) {
 
     try {
       const data = await generate.script(topic, templateId);
-      onGenerated(data);
+      onGenerated({ ...data, topic });
       setTopic("");
     } catch (err) {
       setError(err.message);
