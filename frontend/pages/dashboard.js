@@ -27,6 +27,7 @@ export default function Dashboard() {
   const { user, loading } = useAuth();
   const router = useRouter();
   const [script, setScript] = useState(null);
+  const [editScript, setEditScript] = useState("");
   const [credits, setCredits] = useState(null);
   const [plan, setPlan] = useState("free");
   const [canClaimDaily, setCanClaimDaily] = useState(false);
@@ -60,6 +61,7 @@ export default function Dashboard() {
 
   const handleGenerated = (data) => {
     setScript(data.output);
+    setEditScript(data.output);
     setCredits(data.credits);
   };
 
@@ -182,7 +184,7 @@ export default function Dashboard() {
             <div className="flex gap-2">
               <button
                 onClick={() => {
-                  const blob = new Blob([script], { type: "text/plain" });
+                  const blob = new Blob([editScript], { type: "text/plain" });
                   const a = document.createElement("a");
                   a.href = URL.createObjectURL(blob);
                   a.download = "clipforge-script.txt";
@@ -193,14 +195,23 @@ export default function Dashboard() {
               >
                 Download .txt
               </button>
-              <CopyButton text={script} label="Copy Script" />
+              <CopyButton text={editScript} label="Copy Script" />
+              {editScript !== script && (
+                <button
+                  onClick={() => setEditScript(script)}
+                  className="text-xs px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-yellow-400 hover:text-yellow-300 transition font-medium"
+                >
+                  Reset
+                </button>
+              )}
             </div>
           </div>
-          <div className="prose prose-invert max-w-none">
-            <pre className="whitespace-pre-wrap text-gray-300 text-sm leading-relaxed font-sans">
-              {script}
-            </pre>
-          </div>
+          <textarea
+            value={editScript}
+            onChange={(e) => setEditScript(e.target.value)}
+            className="w-full bg-gray-950 text-gray-300 text-sm leading-relaxed font-sans rounded-lg p-4 border border-gray-800 focus:outline-none focus:ring-2 focus:ring-purple-500 resize-y min-h-[200px]"
+            spellCheck={false}
+          />
         </div>
       )}
     </div>
