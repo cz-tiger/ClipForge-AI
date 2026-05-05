@@ -102,11 +102,14 @@ export default function Dashboard() {
             const claimRes = await genApi.claimDaily();
             setCredits(claimRes.credits);
             setNextFreeIn(claimRes.next_free_in_seconds);
-          } catch { /* already claimed */ }
+            setCanClaimDaily(false);
+          } catch {
+            // Auto-claim failed — keep canClaimDaily true for fallback button
+          }
         } else {
           setNextFreeIn(data.next_free_in_seconds || 0);
+          setCanClaimDaily(false);
         }
-        setCanClaimDaily(false);
 
         const tmpls = await tmplApi.list();
         setTemplates(tmpls);
@@ -147,6 +150,7 @@ export default function Dashboard() {
       const data = await generate.claimDaily();
       setCredits(data.credits);
       setCanClaimDaily(false);
+      setNextFreeIn(data.next_free_in_seconds);
     } catch {
       // already claimed
     } finally {
@@ -176,6 +180,15 @@ export default function Dashboard() {
             <div className="text-xs text-gray-500">
               Next free credit in <span className="text-gray-400">{countdown}</span>
             </div>
+          )}
+          {canClaimDaily && plan === "free" && (
+            <button
+              onClick={handleClaimDaily}
+              disabled={claiming}
+              className="text-xs px-3 py-2 rounded-lg bg-green-600 hover:bg-green-500 disabled:bg-gray-700 disabled:text-gray-500 text-white font-medium transition"
+            >
+              {claiming ? "Claiming..." : "+1 Free Credit"}
+            </button>
           )}
         </div>
       </div>
