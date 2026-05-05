@@ -4,6 +4,25 @@ import { useAuth } from "../context/AuthContext";
 import ScriptForm from "../components/ScriptForm";
 import { generate } from "../lib/api";
 
+function CopyButton({ text, label }) {
+  const [copied, setCopied] = useState(false);
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch { /* clipboard not available */ }
+  };
+  return (
+    <button
+      onClick={handleCopy}
+      className="text-xs px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-white transition font-medium"
+    >
+      {copied ? "Copied!" : label}
+    </button>
+  );
+}
+
 export default function Dashboard() {
   const { user, loading } = useAuth();
   const router = useRouter();
@@ -11,6 +30,7 @@ export default function Dashboard() {
   const [credits, setCredits] = useState(null);
   const [plan, setPlan] = useState("free");
   const [canClaimDaily, setCanClaimDaily] = useState(false);
+  const [claiming, setClaiming] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState(null);
   const [templates, setTemplates] = useState([]);
 
@@ -44,12 +64,15 @@ export default function Dashboard() {
   };
 
   const handleClaimDaily = async () => {
+    setClaiming(true);
     try {
       const data = await generate.claimDaily();
       setCredits(data.credits);
       setCanClaimDaily(false);
     } catch {
       // already claimed
+    } finally {
+      setClaiming(false);
     }
   };
 
@@ -74,9 +97,10 @@ export default function Dashboard() {
           {canClaimDaily && plan === "free" && (
             <button
               onClick={handleClaimDaily}
-              className="text-xs px-3 py-2 rounded-lg bg-green-600 hover:bg-green-500 text-white font-medium transition"
+              disabled={claiming}
+              className="text-xs px-3 py-2 rounded-lg bg-green-600 hover:bg-green-500 disabled:bg-gray-700 disabled:text-gray-500 text-white font-medium transition"
             >
-              +1 Daily Free
+              {claiming ? "Claiming..." : "+1 Daily Free"}
             </button>
           )}
         </div>
@@ -153,7 +177,25 @@ export default function Dashboard() {
 
       {script && (
         <div className="bg-gray-900 rounded-xl p-6 border border-gray-800">
-          <h2 className="text-lg font-semibold mb-4">Generated Script</h2>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-semibold">Generated Script</h2>
+            <div className="flex gap-2">
+              <button
+                onClick={() => {
+                  const blob = new Blob([script], { type: "text/plain" });
+                  const a = document.createElement("a");
+                  a.href = URL.createObjectURL(blob);
+                  a.download = "clipforge-script.txt";
+                  a.click();
+                  URL.revokeObjectURL(a.href);
+                }}
+                className="text-xs px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-white transition font-medium"
+              >
+                Download .txt
+              </button>
+              <CopyButton text={script} label="Copy Script" />
+            </div>
+          </div>
           <div className="prose prose-invert max-w-none">
             <pre className="whitespace-pre-wrap text-gray-300 text-sm leading-relaxed font-sans">
               {script}
