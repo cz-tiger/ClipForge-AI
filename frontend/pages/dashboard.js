@@ -4,6 +4,25 @@ import { useAuth } from "../context/AuthContext";
 import ScriptForm from "../components/ScriptForm";
 import { generate } from "../lib/api";
 
+function CopyButton({ text, label }) {
+  const [copied, setCopied] = useState(false);
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch { /* clipboard not available */ }
+  };
+  return (
+    <button
+      onClick={handleCopy}
+      className="text-xs px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-white transition font-medium"
+    >
+      {copied ? "Copied!" : label}
+    </button>
+  );
+}
+
 export default function Dashboard() {
   const { user, loading } = useAuth();
   const router = useRouter();
@@ -121,7 +140,10 @@ export default function Dashboard() {
 
       {script && (
         <div className="bg-gray-900 rounded-xl p-6 border border-gray-800">
-          <h2 className="text-lg font-semibold mb-4">Generated Script</h2>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-semibold">Generated Script</h2>
+            <CopyButton text={script} label="Copy Script" />
+          </div>
           <div className="prose prose-invert max-w-none">
             <pre className="whitespace-pre-wrap text-gray-300 text-sm leading-relaxed font-sans">
               {script}

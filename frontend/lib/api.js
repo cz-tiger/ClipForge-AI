@@ -46,6 +46,7 @@ export const generate = {
       body: JSON.stringify({ topic, templateId }),
     }),
   credits: () => request("/generate/credits"),
+  history: () => request("/generate/history"),
 };
 
 export const subscription = {

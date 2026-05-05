@@ -65,4 +65,13 @@ router.get("/credits", auth, async (req, res) => {
   res.json(user.rows[0]);
 });
 
+// Get user's generation history (newest first)
+router.get("/history", auth, async (req, res) => {
+  const result = await db.query(
+    "SELECT id, type, input, output, created_at FROM generations WHERE user_id = $1 ORDER BY created_at DESC LIMIT 50",
+    [req.user.id]
+  );
+  res.json(result.rows);
+});
+
 module.exports = router;

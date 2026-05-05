@@ -21,6 +21,12 @@ export default function Layout({ children }) {
                   Dashboard
                 </Link>
                 <Link
+                  href="/history"
+                  className="text-gray-300 hover:text-white transition text-sm"
+                >
+                  History
+                </Link>
+                <Link
                   href="/templates"
                   className="text-gray-300 hover:text-white transition text-sm"
                 >
