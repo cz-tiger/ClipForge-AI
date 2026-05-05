@@ -65,11 +65,24 @@ router.get("/credits", auth, async (req, res) => {
   res.json(user.rows[0]);
 });
 
-// Get user's generation history (newest first)
+// Get user's generation history (newest first), optional search by keyword
 router.get("/history", auth, async (req, res) => {
+  const { q } = req.query;
+  const limit = Math.min(parseInt(req.query.limit) || 50, 100);
+  const offset = Math.max(parseInt(req.query.offset) || 0, 0);
+
+  if (q && q.trim()) {
+    const keyword = `%${q.trim()}%`;
+    const result = await db.query(
+      "SELECT id, type, input, output, created_at FROM generations WHERE user_id = $1 AND (input ILIKE $2 OR output ILIKE $2) ORDER BY created_at DESC LIMIT $3 OFFSET $4",
+      [req.user.id, keyword, limit, offset]
+    );
+    return res.json(result.rows);
+  }
+
   const result = await db.query(
-    "SELECT id, type, input, output, created_at FROM generations WHERE user_id = $1 ORDER BY created_at DESC LIMIT 50",
-    [req.user.id]
+    "SELECT id, type, input, output, created_at FROM generations WHERE user_id = $1 ORDER BY created_at DESC LIMIT $2 OFFSET $3",
+    [req.user.id, limit, offset]
   );
   res.json(result.rows);
 });

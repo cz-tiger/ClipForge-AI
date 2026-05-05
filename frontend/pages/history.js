@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/router";
 import { useAuth } from "../context/AuthContext";
 import { generate } from "../lib/api";
@@ -27,6 +27,19 @@ export default function History() {
   const router = useRouter();
   const [items, setItems] = useState([]);
   const [loadingHistory, setLoadingHistory] = useState(true);
+  const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const timerRef = useRef(null);
+
+  // Debounce search input (300ms)
+  useEffect(() => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 300);
+    return () => { if (timerRef.current) clearTimeout(timerRef.current); };
+  }, [search]);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -37,38 +50,81 @@ export default function History() {
   useEffect(() => {
     if (!user) return;
     (async () => {
+      setLoadingHistory(true);
+      setError("");
       try {
-        const data = await generate.history();
+        const data = await generate.history(debouncedSearch || undefined);
         setItems(data);
-      } catch {
-        // backend may be down
+      } catch (err) {
+        setError(err.message || "Failed to load history");
       } finally {
         setLoadingHistory(false);
       }
     })();
-  }, [user]);
+  }, [user, debouncedSearch]);
 
   if (loading || !user) return null;
 
   return (
     <div className="max-w-3xl mx-auto px-4 pt-16 pb-20">
-      <div className="mb-10">
-        <h1 className="text-3xl font-bold">Generation History</h1>
-        <p className="text-gray-400 text-sm mt-1">
-          Your previously generated scripts
-        </p>
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-3xl font-bold">Generation History</h1>
+          <p className="text-gray-400 text-sm mt-1">
+            Your previously generated scripts
+          </p>
+        </div>
+        <button
+          onClick={() => router.push("/dashboard")}
+          className="text-xs px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-white transition font-medium"
+        >
+          &larr; Dashboard
+        </button>
       </div>
+
+      {/* Search */}
+      <div className="mb-6">
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search by topic or content..."
+          className="w-full px-4 py-2.5 bg-gray-900 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm"
+        />
+      </div>
+
+      {/* Result count */}
+      {!loadingHistory && !error && items.length > 0 && (
+        <p className="text-xs text-gray-500 mb-4">
+          {items.length} result{items.length !== 1 ? "s" : ""}
+          {debouncedSearch && ` for "${debouncedSearch}"`}
+        </p>
+      )}
 
       {loadingHistory ? (
         <div className="text-center text-gray-500 py-12">Loading...</div>
+      ) : error ? (
+        <div className="text-center py-12">
+          <p className="text-red-400 mb-2">{error}</p>
+          <button
+            onClick={() => window.location.reload()}
+            className="text-purple-400 hover:underline text-sm"
+          >
+            Try again
+          </button>
+        </div>
       ) : items.length === 0 ? (
         <div className="text-center text-gray-500 py-12">
-          <p className="mb-2">No scripts generated yet.</p>
+          <p className="mb-2">
+            {debouncedSearch
+              ? `No scripts matching "${debouncedSearch}".`
+              : "No scripts generated yet."}
+          </p>
           <button
             onClick={() => router.push("/dashboard")}
             className="text-purple-400 hover:underline text-sm"
           >
-            Generate your first script &rarr;
+            {debouncedSearch ? "Clear search &rarr;" : "Generate your first script &rarr;"}
           </button>
         </div>
       ) : (
