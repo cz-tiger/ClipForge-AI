@@ -193,8 +193,8 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Stats */}
-      {stats && (
+      {/* Stats / Onboarding */}
+      {stats && stats.total_scripts > 0 ? (
         <div className="grid grid-cols-2 gap-4 mb-8">
           <div className="bg-gray-900 rounded-xl p-4 border border-gray-800 text-center">
             <div className="text-2xl font-bold text-purple-400">{stats.total_scripts}</div>
@@ -203,6 +203,23 @@ export default function Dashboard() {
           <div className="bg-gray-900 rounded-xl p-4 border border-gray-800 text-center">
             <div className="text-2xl font-bold text-yellow-400">{stats.favorited}</div>
             <div className="text-xs text-gray-500 mt-1">Favorited</div>
+          </div>
+        </div>
+      ) : stats && (
+        <div className="bg-gradient-to-r from-purple-900/40 to-gray-900 rounded-xl p-6 border border-purple-800/50 mb-8 text-center">
+          <h2 className="text-lg font-semibold text-purple-300 mb-2">
+            Welcome to ClipForge!
+          </h2>
+          <p className="text-sm text-gray-400 mb-4">
+            Generate your first viral short video script in seconds.
+            Choose a template below, enter a topic, and let AI do the rest.
+          </p>
+          <div className="flex items-center justify-center gap-2 text-xs text-gray-500">
+            <span className="flex items-center gap-1">1. Pick a template</span>
+            <span className="text-gray-700">&rarr;</span>
+            <span className="flex items-center gap-1">2. Enter a topic</span>
+            <span className="text-gray-700">&rarr;</span>
+            <span className="flex items-center gap-1">3. Generate &amp; copy</span>
           </div>
         </div>
       )}
