@@ -28,7 +28,7 @@ async function handleWebhook(req, res) {
         break;
       }
 
-      const sub = session.subscription;
+      const subId = session.subscription;
       const expiresAt = new Date(
         Date.now() + 30 * 24 * 60 * 60 * 1000
       ).toISOString();
@@ -41,8 +41,8 @@ async function handleWebhook(req, res) {
 
       // Record subscription
       await db.query(
-        "INSERT INTO subscriptions (user_id, plan, status, stripe_session_id, expires_at) VALUES ($1, $2, $3, $4, $5)",
-        [userId, "pro", "active", session.id, expiresAt]
+        "INSERT INTO subscriptions (user_id, plan, status, stripe_session_id, stripe_subscription_id, expires_at) VALUES ($1, $2, $3, $4, $5, $6)",
+        [userId, "pro", "active", session.id, subId, expiresAt]
       );
 
       console.log("Webhook: user", userId, "upgraded to pro");
@@ -50,11 +50,9 @@ async function handleWebhook(req, res) {
     }
 
     case "customer.subscription.deleted": {
-      // Find the user by subscription metadata (not stored in this event directly).
-      // We look up via the stored subscription record.
       const subscription = event.data.object;
       const result = await db.query(
-        "SELECT user_id FROM subscriptions WHERE stripe_session_id = $1",
+        "SELECT user_id FROM subscriptions WHERE stripe_subscription_id = $1",
         [subscription.id]
       );
 
