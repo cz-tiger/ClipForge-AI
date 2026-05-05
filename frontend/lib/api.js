@@ -3,13 +3,18 @@ const BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 async function request(path, options = {}) {
   const token = localStorage.getItem("token");
 
+  const headers = {
+    "Content-Type": "application/json",
+    ...options.headers,
+  };
+
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+
   const res = await fetch(`${BASE_URL}${path}`, {
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: token } : {}),
-      ...options.headers,
-    },
     ...options,
+    headers,
   });
 
   const data = await res.json();
@@ -27,7 +32,6 @@ export const auth = {
       method: "POST",
       body: JSON.stringify({ email, password }),
     }),
-
   login: (email, password) =>
     request("/auth/login", {
       method: "POST",
@@ -36,11 +40,12 @@ export const auth = {
 };
 
 export const generate = {
-  script: (topic) =>
+  script: (topic, templateId) =>
     request("/generate/script", {
       method: "POST",
-      body: JSON.stringify({ topic }),
+      body: JSON.stringify({ topic, templateId }),
     }),
+  credits: () => request("/generate/credits"),
 };
 
 export const subscription = {
@@ -48,4 +53,9 @@ export const subscription = {
     request("/subscription/create-checkout", {
       method: "POST",
     }),
+};
+
+export const templates = {
+  list: () => request("/templates"),
+  get: (id) => request(`/templates/${id}`),
 };

@@ -2,12 +2,16 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import { useAuth } from "../context/AuthContext";
 import ScriptForm from "../components/ScriptForm";
+import { generate } from "../lib/api";
 
 export default function Dashboard() {
   const { user, loading } = useAuth();
   const router = useRouter();
   const [script, setScript] = useState(null);
-  const [credits, setCredits] = useState(3);
+  const [credits, setCredits] = useState(null);
+  const [plan, setPlan] = useState("free");
+  const [selectedTemplate, setSelectedTemplate] = useState(null);
+  const [templates, setTemplates] = useState([]);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -15,30 +19,102 @@ export default function Dashboard() {
     }
   }, [user, loading, router]);
 
+  useEffect(() => {
+    if (!user) return;
+    (async () => {
+      try {
+        const { generate: genApi, templates: tmplApi } = await import("../lib/api");
+        const data = await genApi.credits();
+        setCredits(data.credits);
+        setPlan(data.plan);
+
+        const tmpls = await tmplApi.list();
+        setTemplates(tmpls);
+      } catch {
+        // Backend may not be running
+      }
+    })();
+  }, [user]);
+
+  const handleGenerated = (data) => {
+    setScript(data.output);
+    setCredits(data.credits);
+  };
+
   if (loading || !user) return null;
 
   return (
     <div className="max-w-3xl mx-auto px-4 pt-16 pb-20">
       <div className="flex items-center justify-between mb-10">
-        <h1 className="text-3xl font-bold">Dashboard</h1>
+        <div>
+          <h1 className="text-3xl font-bold">Dashboard</h1>
+          <p className="text-gray-400 text-sm mt-1">
+            Plan: <span className="text-purple-400 capitalize">{plan}</span>
+          </p>
+        </div>
         <div className="bg-gray-800 px-4 py-2 rounded-lg text-sm">
-          Credits: <span className="text-purple-400 font-bold">{credits}</span>
+          Credits:{" "}
+          <span className="text-purple-400 font-bold">
+            {credits !== null ? credits : "..."}
+          </span>
         </div>
       </div>
 
+      {/* Template selector */}
+      {templates.length > 0 && (
+        <div className="bg-gray-900 rounded-xl p-6 border border-gray-800 mb-8">
+          <h2 className="text-sm font-semibold text-gray-400 mb-3">
+            Script Template
+          </h2>
+          <div className="flex flex-wrap gap-2">
+            <button
+              onClick={() => setSelectedTemplate(null)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+                !selectedTemplate
+                  ? "bg-purple-600 text-white"
+                  : "bg-gray-800 text-gray-400 hover:text-white"
+              }`}
+            >
+              Default
+            </button>
+            {templates.map((t) => (
+              <button
+                key={t.id}
+                onClick={() => setSelectedTemplate(t)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+                  selectedTemplate?.id === t.id
+                    ? "bg-purple-600 text-white"
+                    : "bg-gray-800 text-gray-400 hover:text-white"
+                }`}
+              >
+                {t.name}
+              </button>
+            ))}
+          </div>
+          {selectedTemplate && (
+            <p className="text-xs text-gray-500 mt-2">
+              {selectedTemplate.description}
+            </p>
+          )}
+        </div>
+      )}
+
       <div className="bg-gray-900 rounded-xl p-6 border border-gray-800 mb-8">
         <h2 className="text-lg font-semibold mb-4">Generate Script</h2>
-        <ScriptForm onGenerated={setScript} />
+        <ScriptForm
+          templateId={selectedTemplate?.id}
+          onGenerated={handleGenerated}
+        />
       </div>
 
-      {credits <= 0 && (
+      {(credits === 0 || (credits !== null && credits <= 0)) && plan === "free" && (
         <div className="bg-yellow-900/30 border border-yellow-700 rounded-xl p-4 mb-8 text-center">
           <p className="text-yellow-300 mb-2">You&apos;re out of credits!</p>
           <button
             onClick={() => router.push("/pricing")}
             className="text-purple-400 hover:underline text-sm"
           >
-            Upgrade your plan →
+            Upgrade your plan &rarr;
           </button>
         </div>
       )}

@@ -5,42 +5,64 @@ const { generateText } = require("../services/openai");
 
 const router = express.Router();
 
-// 生成脚本（核心）
 router.post("/script", auth, async (req, res) => {
-  const { topic } = req.body;
+  const { topic, templateId } = req.body;
 
-  const user = await db.query("SELECT * FROM users WHERE id=$1", [req.user.id]);
+  if (!topic || !topic.trim()) {
+    return res.status(400).json({ error: "Topic is required" });
+  }
 
-  // 限制免费次数
-  if (user.rows[0].plan === "free" && user.rows[0].credits <= 0) {
+  // Atomic credit deduction — prevents race condition
+  const result = await db.query(
+    "UPDATE users SET credits = credits - 1 WHERE id = $1 AND credits > 0 RETURNING credits, plan",
+    [req.user.id]
+  );
+
+  if (result.rows.length === 0) {
     return res.status(403).json({ error: "No credits left" });
   }
 
-  const prompt = `
-你是短视频爆款专家，请生成一个高转化脚本：
+  const { plan } = result.rows[0];
+  let structure = `Structure:
+1. Opening hook (3 seconds)
+2. Content
+3. Ending call-to-action`;
 
-主题：${topic}
+  // If a template was selected, use its structure
+  if (templateId) {
+    const tmpl = await db.query("SELECT * FROM templates WHERE id = $1", [
+      templateId,
+    ]);
+    if (tmpl.rows.length > 0) {
+      structure = tmpl.rows[0].structure;
+      await db.query("UPDATE templates SET use_count = use_count + 1 WHERE id = $1", [templateId]);
+    }
+  }
 
-结构：
-1. 开头钩子（3秒）
-2. 内容
-3. 结尾引导关注
-`;
+  const prompt = `You are a short video viral expert. Generate a high-conversion script.
+
+Topic: ${topic}
+
+${structure}`;
 
   const output = await generateText(prompt);
 
-  // 扣次数
-  await db.query("UPDATE users SET credits = credits - 1 WHERE id=$1", [
-    req.user.id,
-  ]);
-
-  // 存记录
+  // Save record
   await db.query(
-    "INSERT INTO generations (user_id,type,input,output) VALUES ($1,$2,$3,$4)",
+    "INSERT INTO generations (user_id, type, input, output) VALUES ($1, $2, $3, $4)",
     [req.user.id, "script", topic, output]
   );
 
-  res.json({ output });
+  res.json({ output, plan, credits: result.rows[0].credits });
+});
+
+// Get current user credits
+router.get("/credits", auth, async (req, res) => {
+  const user = await db.query(
+    "SELECT plan, credits FROM users WHERE id = $1",
+    [req.user.id]
+  );
+  res.json(user.rows[0]);
 });
 
 module.exports = router;

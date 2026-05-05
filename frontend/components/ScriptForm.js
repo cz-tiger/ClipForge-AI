@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { generate } from "../lib/api";
 
-export default function ScriptForm({ onGenerated }) {
+export default function ScriptForm({ templateId, onGenerated }) {
   const [topic, setTopic] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -14,8 +14,8 @@ export default function ScriptForm({ onGenerated }) {
     setError("");
 
     try {
-      const data = await generate.script(topic);
-      onGenerated(data.output);
+      const data = await generate.script(topic, templateId);
+      onGenerated(data);
       setTopic("");
     } catch (err) {
       setError(err.message);

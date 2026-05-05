@@ -5,33 +5,52 @@ const db = require("../db");
 
 const router = express.Router();
 
-// 注册
 router.post("/register", async (req, res) => {
   const { email, password } = req.body;
 
+  if (!email || !password) {
+    return res.status(400).json({ error: "Email and password are required" });
+  }
+
   const hash = await bcrypt.hash(password, 10);
 
-  const result = await db.query(
-    "INSERT INTO users (email, password) VALUES ($1,$2) RETURNING *",
-    [email, hash]
-  );
+  try {
+    const result = await db.query(
+      "INSERT INTO users (email, password) VALUES ($1,$2) RETURNING id, email, plan, credits, created_at",
+      [email, hash]
+    );
 
-  res.json(result.rows[0]);
+    res.json(result.rows[0]);
+  } catch (err) {
+    if (err.code === "23505") {
+      return res.status(409).json({ error: "Email already registered" });
+    }
+    throw err;
+  }
 });
 
-// 登录
 router.post("/login", async (req, res) => {
   const { email, password } = req.body;
 
+  if (!email || !password) {
+    return res.status(400).json({ error: "Email and password are required" });
+  }
+
   const user = await db.query("SELECT * FROM users WHERE email=$1", [email]);
 
-  if (!user.rows.length) return res.status(400).json({ error: "User not found" });
+  if (!user.rows.length) {
+    return res.status(400).json({ error: "Invalid email or password" });
+  }
 
   const valid = await bcrypt.compare(password, user.rows[0].password);
 
-  if (!valid) return res.status(400).json({ error: "Wrong password" });
+  if (!valid) {
+    return res.status(400).json({ error: "Invalid email or password" });
+  }
 
-  const token = jwt.sign({ id: user.rows[0].id }, process.env.JWT_SECRET);
+  const token = jwt.sign({ id: user.rows[0].id }, process.env.JWT_SECRET, {
+    expiresIn: "7d",
+  });
 
   res.json({ token });
 });

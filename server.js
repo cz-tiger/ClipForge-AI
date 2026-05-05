@@ -1,25 +1,34 @@
 require("dotenv").config();
+require("express-async-errors");
 
 const express = require("express");
 const cors = require("cors");
 
-const authRoutes = require("./routes/auth");
-const generateRoutes = require("./routes/generate");
-const subRoutes = require("./routes/subscription");
-
 const app = express();
 
 app.use(cors());
+
+// Stripe webhook must be before the JSON body parser (needs raw body)
+app.use("/api/webhook", express.raw({ type: "application/json" }), require("./routes/webhook"));
+
 app.use(express.json());
 
-app.use("/api/auth", authRoutes);
-app.use("/api/generate", generateRoutes);
-app.use("/api/subscription", subRoutes);
+app.use("/api/auth", require("./routes/auth"));
+app.use("/api/generate", require("./routes/generate"));
+app.use("/api/subscription", require("./routes/subscription"));
+app.use("/api/templates", require("./routes/templates"));
 
 app.get("/", (req, res) => {
-  res.send("ClipForge API Running 🚀");
+  res.json({ status: "ok", service: "ClipForge API" });
 });
 
-app.listen(process.env.PORT, () => {
-  console.log("Server running on port " + process.env.PORT);
+// Global error handler
+app.use((err, req, res, next) => {
+  console.error("Unhandled error:", err);
+  res.status(500).json({ error: "Internal server error" });
+});
+
+const PORT = process.env.PORT || 3001;
+app.listen(PORT, () => {
+  console.log("Server running on port " + PORT);
 });

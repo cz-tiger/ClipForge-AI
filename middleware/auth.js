@@ -1,9 +1,12 @@
 const jwt = require("jsonwebtoken");
 
 module.exports = function (req, res, next) {
-  const token = req.headers.authorization;
+  const header = req.headers.authorization;
 
-  if (!token) return res.status(401).json({ error: "No token" });
+  if (!header) return res.status(401).json({ error: "No token" });
+
+  // Accept both "Bearer <token>" and raw token
+  const token = header.startsWith("Bearer ") ? header.slice(7) : header;
 
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);

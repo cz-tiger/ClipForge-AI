@@ -16,9 +16,21 @@ export default function Layout({ children }) {
               <>
                 <Link
                   href="/dashboard"
-                  className="text-gray-300 hover:text-white transition"
+                  className="text-gray-300 hover:text-white transition text-sm"
                 >
                   Dashboard
+                </Link>
+                <Link
+                  href="/templates"
+                  className="text-gray-300 hover:text-white transition text-sm"
+                >
+                  Templates
+                </Link>
+                <Link
+                  href="/pricing"
+                  className="text-gray-300 hover:text-white transition text-sm"
+                >
+                  Pricing
                 </Link>
                 <button
                   onClick={logout}
