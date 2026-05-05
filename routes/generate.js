@@ -64,15 +64,22 @@ router.get("/credits", auth, async (req, res) => {
   );
 
   const u = user.rows[0];
+  const DAY_MS = 24 * 60 * 60 * 1000;
   const canClaim = u.plan === "free" && (
     !u.last_free_credit_at ||
-    Date.now() - new Date(u.last_free_credit_at).getTime() > 24 * 60 * 60 * 1000
+    Date.now() - new Date(u.last_free_credit_at).getTime() > DAY_MS
   );
+
+  let nextFreeIn = 0;
+  if (!canClaim && u.last_free_credit_at) {
+    nextFreeIn = Math.ceil((DAY_MS - (Date.now() - new Date(u.last_free_credit_at).getTime())) / 1000);
+  }
 
   res.json({
     plan: u.plan,
     credits: u.credits,
     can_claim_daily: canClaim,
+    next_free_in_seconds: nextFreeIn,
   });
 });
 
