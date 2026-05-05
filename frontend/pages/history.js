@@ -48,6 +48,8 @@ export default function History() {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [showFavorites, setShowFavorites] = useState(false);
+  const [toggling, setToggling] = useState({});
   const timerRef = useRef(null);
 
   // Debounce search input (300ms)
@@ -71,7 +73,7 @@ export default function History() {
       setLoadingHistory(true);
       setError("");
       try {
-        const data = await generate.history(debouncedSearch || undefined);
+        const data = await generate.history(debouncedSearch || undefined, { favorites: showFavorites });
         setItems(data);
       } catch (err) {
         setError(err.message || "Failed to load history");
@@ -79,7 +81,7 @@ export default function History() {
         setLoadingHistory(false);
       }
     })();
-  }, [user, debouncedSearch]);
+  }, [user, debouncedSearch, showFavorites]);
 
   if (loading || !user) return null;
 
@@ -100,15 +102,25 @@ export default function History() {
         </button>
       </div>
 
-      {/* Search */}
-      <div className="mb-6">
+      {/* Search + filter */}
+      <div className="flex gap-3 mb-6">
         <input
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search by topic or content..."
-          className="w-full px-4 py-2.5 bg-gray-900 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm"
+          className="flex-1 px-4 py-2.5 bg-gray-900 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm"
         />
+        <button
+          onClick={() => { setShowFavorites(!showFavorites); setSearch(""); }}
+          className={`px-3 py-2 rounded-lg text-xs font-medium transition ${
+            showFavorites
+              ? "bg-yellow-600/30 text-yellow-400 border border-yellow-600/50"
+              : "bg-gray-800 text-gray-400 hover:text-white border border-transparent"
+          }`}
+        >
+          {showFavorites ? "★ Favorites" : "☆ Favorites"}
+        </button>
       </div>
 
       {/* Result count */}
@@ -153,13 +165,35 @@ export default function History() {
               className="bg-gray-900 rounded-xl p-6 border border-gray-800"
             >
               <div className="flex items-start justify-between mb-3">
-                <div className="min-w-0 flex-1 mr-4">
-                  <h3 className="text-sm font-semibold text-purple-400 truncate">
-                    {item.input}
-                  </h3>
-                  <p className="text-xs text-gray-500 mt-0.5">
-                    {new Date(item.created_at).toLocaleString()}
-                  </p>
+                <div className="min-w-0 flex-1 mr-4 flex items-center gap-2">
+                  <button
+                    onClick={async () => {
+                      setToggling((prev) => ({ ...prev, [item.id]: true }));
+                      try {
+                        const res = await generate.favorite(item.id);
+                        setItems((prev) =>
+                          prev.map((i) =>
+                            i.id === item.id ? { ...i, favorite: res.favorite } : i
+                          )
+                        );
+                      } catch { /* ignore */ }
+                      setToggling((prev) => ({ ...prev, [item.id]: false }));
+                    }}
+                    disabled={toggling[item.id]}
+                    className={`text-base transition shrink-0 ${
+                      item.favorite ? "text-yellow-400" : "text-gray-600 hover:text-gray-400"
+                    }`}
+                  >
+                    {item.favorite ? "★" : "☆"}
+                  </button>
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-semibold text-purple-400 truncate">
+                      {item.input}
+                    </h3>
+                    <p className="text-xs text-gray-500 mt-0.5">
+                      {new Date(item.created_at).toLocaleString()}
+                    </p>
+                  </div>
                 </div>
                 <div className="flex gap-2 shrink-0">
                   <CopyButton text={item.output} label="Copy Script" />

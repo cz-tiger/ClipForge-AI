@@ -46,7 +46,15 @@ export const generate = {
       body: JSON.stringify({ topic, templateId }),
     }),
   credits: () => request("/generate/credits"),
-  history: (q) => request(`/generate/history${q ? `?q=${encodeURIComponent(q)}` : ""}`),
+  history: (q, opts = {}) => {
+    const params = new URLSearchParams();
+    if (q) params.set("q", q);
+    if (opts.favorites) params.set("favorites", "true");
+    const qs = params.toString();
+    return request(`/generate/history${qs ? `?${qs}` : ""}`);
+  },
+  favorite: (id) =>
+    request(`/generate/${id}/favorite`, { method: "POST" }),
 };
 
 export const subscription = {

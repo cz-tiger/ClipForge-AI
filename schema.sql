@@ -17,6 +17,7 @@ CREATE TABLE generations (
   type TEXT NOT NULL,
   input TEXT,
   output TEXT,
+  favorite BOOLEAN DEFAULT false,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 

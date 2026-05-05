@@ -28,6 +28,18 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: "Internal server error" });
 });
 
+// Startup migration
+(async () => {
+  try {
+    await require("./db").query(
+      "ALTER TABLE generations ADD COLUMN IF NOT EXISTS favorite BOOLEAN DEFAULT false"
+    );
+    console.log("Migration: added favorite column");
+  } catch (e) {
+    console.error("Migration failed:", e.message);
+  }
+})();
+
 const PORT = process.env.PORT || 3001;
 app.listen(PORT, () => {
   console.log("Server running on port " + PORT);
