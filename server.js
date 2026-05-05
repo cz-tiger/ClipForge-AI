@@ -28,6 +28,18 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: "Internal server error" });
 });
 
+// Startup migration
+(async () => {
+  try {
+    await require("./db").query(
+      "ALTER TABLE users ADD COLUMN IF NOT EXISTS last_free_credit_at TIMESTAMP"
+    );
+    console.log("Migration: added last_free_credit_at");
+  } catch (e) {
+    console.error("Migration failed:", e.message);
+  }
+})();
+
 const PORT = process.env.PORT || 3001;
 app.listen(PORT, () => {
   console.log("Server running on port " + PORT);

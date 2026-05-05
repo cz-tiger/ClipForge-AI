@@ -5,6 +5,7 @@ CREATE TABLE users (
   password TEXT NOT NULL,
   plan TEXT DEFAULT 'free',
   credits INT DEFAULT 3,
+  last_free_credit_at TIMESTAMP,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 

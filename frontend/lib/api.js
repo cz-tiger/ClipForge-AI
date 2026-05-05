@@ -46,6 +46,8 @@ export const generate = {
       body: JSON.stringify({ topic, templateId }),
     }),
   credits: () => request("/generate/credits"),
+  claimDaily: () =>
+    request("/generate/claim-daily", { method: "POST" }),
 };
 
 export const subscription = {

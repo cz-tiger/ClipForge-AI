@@ -10,6 +10,7 @@ export default function Dashboard() {
   const [script, setScript] = useState(null);
   const [credits, setCredits] = useState(null);
   const [plan, setPlan] = useState("free");
+  const [canClaimDaily, setCanClaimDaily] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState(null);
   const [templates, setTemplates] = useState([]);
 
@@ -27,6 +28,7 @@ export default function Dashboard() {
         const data = await genApi.credits();
         setCredits(data.credits);
         setPlan(data.plan);
+        setCanClaimDaily(data.can_claim_daily);
 
         const tmpls = await tmplApi.list();
         setTemplates(tmpls);
@@ -41,6 +43,16 @@ export default function Dashboard() {
     setCredits(data.credits);
   };
 
+  const handleClaimDaily = async () => {
+    try {
+      const data = await generate.claimDaily();
+      setCredits(data.credits);
+      setCanClaimDaily(false);
+    } catch {
+      // already claimed
+    }
+  };
+
   if (loading || !user) return null;
 
   return (
@@ -52,11 +64,21 @@ export default function Dashboard() {
             Plan: <span className="text-purple-400 capitalize">{plan}</span>
           </p>
         </div>
-        <div className="bg-gray-800 px-4 py-2 rounded-lg text-sm">
-          Credits:{" "}
-          <span className="text-purple-400 font-bold">
-            {credits !== null ? credits : "..."}
-          </span>
+        <div className="flex items-center gap-3">
+          <div className="bg-gray-800 px-4 py-2 rounded-lg text-sm">
+            Credits:{" "}
+            <span className="text-purple-400 font-bold">
+              {credits !== null ? credits : "..."}
+            </span>
+          </div>
+          {canClaimDaily && plan === "free" && (
+            <button
+              onClick={handleClaimDaily}
+              className="text-xs px-3 py-2 rounded-lg bg-green-600 hover:bg-green-500 text-white font-medium transition"
+            >
+              +1 Daily Free
+            </button>
+          )}
         </div>
       </div>
 
@@ -110,12 +132,22 @@ export default function Dashboard() {
       {(credits === 0 || (credits !== null && credits <= 0)) && plan === "free" && (
         <div className="bg-yellow-900/30 border border-yellow-700 rounded-xl p-4 mb-8 text-center">
           <p className="text-yellow-300 mb-2">You&apos;re out of credits!</p>
-          <button
-            onClick={() => router.push("/pricing")}
-            className="text-purple-400 hover:underline text-sm"
-          >
-            Upgrade your plan &rarr;
-          </button>
+          <div className="flex items-center justify-center gap-3">
+            {canClaimDaily && (
+              <button
+                onClick={handleClaimDaily}
+                className="text-green-400 hover:underline text-sm font-medium"
+              >
+                Claim daily free credit &rarr;
+              </button>
+            )}
+            <button
+              onClick={() => router.push("/pricing")}
+              className="text-purple-400 hover:underline text-sm"
+            >
+              Upgrade your plan
+            </button>
+          </div>
         </div>
       )}
 
