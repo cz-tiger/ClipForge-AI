@@ -56,6 +56,8 @@ export const generate = {
   favorite: (id) =>
     request(`/generate/${id}/favorite`, { method: "POST" }),
   stats: () => request("/generate/stats"),
+  claimDaily: () =>
+    request("/generate/claim-daily", { method: "POST" }),
 };
 
 export const subscription = {

@@ -28,8 +28,16 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: "Internal server error" });
 });
 
-// Startup migration
+// Startup migrations
 (async () => {
+  try {
+    await require("./db").query(
+      "ALTER TABLE users ADD COLUMN IF NOT EXISTS last_free_credit_at TIMESTAMP"
+    );
+    console.log("Migration: added last_free_credit_at");
+  } catch (e) {
+    console.error("Migration failed:", e.message);
+  }
   try {
     await require("./db").query(
       "ALTER TABLE generations ADD COLUMN IF NOT EXISTS favorite BOOLEAN DEFAULT false"

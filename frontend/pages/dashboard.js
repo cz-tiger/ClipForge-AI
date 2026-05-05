@@ -7,7 +7,7 @@ import { generate } from "../lib/api";
 function ScriptStats({ text }) {
   const chars = text.length;
   const words = text.split(/\s+/).filter(Boolean).length;
-  const duration = Math.round(chars / 4); // ~4 chars/sec avg speaking pace
+  const duration = Math.round(chars / 4);
   const label =
     duration < 30 ? "15-30 sec" :
     duration < 60 ? "30-60 sec" :
@@ -45,8 +45,11 @@ export default function Dashboard() {
   const { user, loading } = useAuth();
   const router = useRouter();
   const [script, setScript] = useState(null);
+  const [editScript, setEditScript] = useState("");
   const [credits, setCredits] = useState(null);
   const [plan, setPlan] = useState("free");
+  const [canClaimDaily, setCanClaimDaily] = useState(false);
+  const [claiming, setClaiming] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState(null);
   const [stats, setStats] = useState(null);
   const [templates, setTemplates] = useState([]);
@@ -67,6 +70,7 @@ export default function Dashboard() {
         const data = await genApi.credits();
         setCredits(data.credits);
         setPlan(data.plan);
+        setCanClaimDaily(data.can_claim_daily);
 
         const tmpls = await tmplApi.list();
         setTemplates(tmpls);
@@ -81,6 +85,7 @@ export default function Dashboard() {
 
   const handleGenerated = (data) => {
     setScript(data.output);
+    setEditScript(data.output);
     setCredits(data.credits);
     if (data.topic) setLastTopic(data.topic);
   };
@@ -91,11 +96,25 @@ export default function Dashboard() {
     try {
       const data = await generate.script(lastTopic, selectedTemplate?.id);
       setScript(data.output);
+      setEditScript(data.output);
       setCredits(data.credits);
     } catch {
       // credits exhausted
     } finally {
       setRegenerating(false);
+    }
+  };
+
+  const handleClaimDaily = async () => {
+    setClaiming(true);
+    try {
+      const data = await generate.claimDaily();
+      setCredits(data.credits);
+      setCanClaimDaily(false);
+    } catch {
+      // already claimed
+    } finally {
+      setClaiming(false);
     }
   };
 
@@ -110,11 +129,22 @@ export default function Dashboard() {
             Plan: <span className="text-purple-400 capitalize">{plan}</span>
           </p>
         </div>
-        <div className="bg-gray-800 px-4 py-2 rounded-lg text-sm">
-          Credits:{" "}
-          <span className="text-purple-400 font-bold">
-            {credits !== null ? credits : "..."}
-          </span>
+        <div className="flex items-center gap-3">
+          <div className="bg-gray-800 px-4 py-2 rounded-lg text-sm">
+            Credits:{" "}
+            <span className="text-purple-400 font-bold">
+              {credits !== null ? credits : "..."}
+            </span>
+          </div>
+          {canClaimDaily && plan === "free" && (
+            <button
+              onClick={handleClaimDaily}
+              disabled={claiming}
+              className="text-xs px-3 py-2 rounded-lg bg-green-600 hover:bg-green-500 disabled:bg-gray-700 disabled:text-gray-500 text-white font-medium transition"
+            >
+              {claiming ? "Claiming..." : "+1 Daily Free"}
+            </button>
+          )}
         </div>
       </div>
 
@@ -188,19 +218,27 @@ export default function Dashboard() {
         <div className="bg-yellow-900/30 border border-yellow-700 rounded-xl p-4 mb-8 text-center">
           <p className="text-yellow-300 mb-2">You&apos;re out of credits!</p>
           <div className="flex items-center justify-center gap-4">
+            {canClaimDaily && (
+              <button
+                onClick={handleClaimDaily}
+                className="text-green-400 hover:underline text-sm font-medium"
+              >
+                Claim daily free credit
+              </button>
+            )}
             {stats?.total_scripts > 0 && (
               <button
                 onClick={() => router.push("/history")}
                 className="text-purple-400 hover:underline text-sm"
               >
-                Browse your {stats.total_scripts} scripts &rarr;
+                Browse your {stats.total_scripts} scripts
               </button>
             )}
             <button
               onClick={() => router.push("/pricing")}
-              className="text-green-400 hover:underline text-sm"
+              className="text-purple-400 hover:underline text-sm"
             >
-              Upgrade your plan
+              Upgrade plan
             </button>
           </div>
         </div>
@@ -220,7 +258,28 @@ export default function Dashboard() {
                   {regenerating ? "Regenerating..." : "Regenerate"}
                 </button>
               )}
-              <CopyButton text={script} label="Copy Script" />
+              <button
+                onClick={() => {
+                  const blob = new Blob([editScript], { type: "text/plain" });
+                  const a = document.createElement("a");
+                  a.href = URL.createObjectURL(blob);
+                  a.download = "clipforge-script.txt";
+                  a.click();
+                  URL.revokeObjectURL(a.href);
+                }}
+                className="text-xs px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-white transition font-medium"
+              >
+                Download
+              </button>
+              <CopyButton text={editScript} label="Copy" />
+              {editScript !== script && (
+                <button
+                  onClick={() => setEditScript(script)}
+                  className="text-xs px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-yellow-400 hover:text-yellow-300 transition font-medium"
+                >
+                  Reset
+                </button>
+              )}
             </div>
           </div>
           {lastTopic && (
@@ -228,11 +287,14 @@ export default function Dashboard() {
               Topic: <span className="text-gray-400">{lastTopic}</span>
             </p>
           )}
-          <ScriptStats text={script} />
-          <div className="prose prose-invert max-w-none">
-            <pre className="whitespace-pre-wrap text-gray-300 text-sm leading-relaxed font-sans">
-              {script}
-            </pre>
+          <ScriptStats text={editScript} />
+          <div className="mt-3">
+            <textarea
+              value={editScript}
+              onChange={(e) => setEditScript(e.target.value)}
+              className="w-full bg-gray-950 text-gray-300 text-sm leading-relaxed font-sans rounded-lg p-4 border border-gray-800 focus:outline-none focus:ring-2 focus:ring-purple-500 resize-y min-h-[200px]"
+              spellCheck={false}
+            />
           </div>
         </div>
       )}
