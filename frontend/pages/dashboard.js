@@ -48,6 +48,7 @@ export default function Dashboard() {
   const [credits, setCredits] = useState(null);
   const [plan, setPlan] = useState("free");
   const [selectedTemplate, setSelectedTemplate] = useState(null);
+  const [stats, setStats] = useState(null);
   const [templates, setTemplates] = useState([]);
 
   useEffect(() => {
@@ -67,6 +68,9 @@ export default function Dashboard() {
 
         const tmpls = await tmplApi.list();
         setTemplates(tmpls);
+
+        const statsData = await genApi.stats();
+        setStats(statsData);
       } catch {
         // Backend may not be running
       }
@@ -96,6 +100,20 @@ export default function Dashboard() {
           </span>
         </div>
       </div>
+
+      {/* Stats */}
+      {stats && (
+        <div className="grid grid-cols-2 gap-4 mb-8">
+          <div className="bg-gray-900 rounded-xl p-4 border border-gray-800 text-center">
+            <div className="text-2xl font-bold text-purple-400">{stats.total_scripts}</div>
+            <div className="text-xs text-gray-500 mt-1">Scripts Generated</div>
+          </div>
+          <div className="bg-gray-900 rounded-xl p-4 border border-gray-800 text-center">
+            <div className="text-2xl font-bold text-yellow-400">{stats.favorited}</div>
+            <div className="text-xs text-gray-500 mt-1">Favorited</div>
+          </div>
+        </div>
+      )}
 
       {/* Template selector */}
       {templates.length > 0 && (

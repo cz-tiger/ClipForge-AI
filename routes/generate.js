@@ -109,4 +109,20 @@ router.post("/:id/favorite", auth, async (req, res) => {
   res.json({ id: parseInt(req.params.id), favorite: newVal });
 });
 
+// Get user stats
+router.get("/stats", auth, async (req, res) => {
+  const genCount = await db.query(
+    "SELECT COUNT(*)::int AS total FROM generations WHERE user_id = $1",
+    [req.user.id]
+  );
+  const favCount = await db.query(
+    "SELECT COUNT(*)::int AS total FROM generations WHERE user_id = $1 AND favorite = true",
+    [req.user.id]
+  );
+  res.json({
+    total_scripts: genCount.rows[0].total,
+    favorited: favCount.rows[0].total,
+  });
+});
+
 module.exports = router;
