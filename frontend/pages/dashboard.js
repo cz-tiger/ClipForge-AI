@@ -4,6 +4,24 @@ import { useAuth } from "../context/AuthContext";
 import ScriptForm from "../components/ScriptForm";
 import { generate } from "../lib/api";
 
+function ScriptStats({ text }) {
+  const chars = text.length;
+  const words = text.split(/\s+/).filter(Boolean).length;
+  const duration = Math.round(chars / 4); // ~4 chars/sec avg speaking pace
+  const label =
+    duration < 30 ? "15-30 sec" :
+    duration < 60 ? "30-60 sec" :
+    duration < 120 ? "1-2 min" :
+    "2+ min";
+  return (
+    <div className="flex gap-3 text-xs text-gray-500">
+      <span>{chars} characters</span>
+      <span>{words} words</span>
+      <span>~{label} video</span>
+    </div>
+  );
+}
+
 function CopyButton({ text, label }) {
   const [copied, setCopied] = useState(false);
   const handleCopy = async () => {
@@ -140,10 +158,11 @@ export default function Dashboard() {
 
       {script && (
         <div className="bg-gray-900 rounded-xl p-6 border border-gray-800">
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center justify-between mb-2">
             <h2 className="text-lg font-semibold">Generated Script</h2>
             <CopyButton text={script} label="Copy Script" />
           </div>
+          <ScriptStats text={script} />
           <div className="prose prose-invert max-w-none">
             <pre className="whitespace-pre-wrap text-gray-300 text-sm leading-relaxed font-sans">
               {script}

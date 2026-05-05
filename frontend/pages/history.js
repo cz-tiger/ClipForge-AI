@@ -22,6 +22,24 @@ function CopyButton({ text, label }) {
   );
 }
 
+function ScriptStats({ text }) {
+  const chars = text.length;
+  const words = text.split(/\s+/).filter(Boolean).length;
+  const duration = Math.round(chars / 4);
+  const label =
+    duration < 30 ? "15-30 sec" :
+    duration < 60 ? "30-60 sec" :
+    duration < 120 ? "1-2 min" :
+    "2+ min";
+  return (
+    <div className="flex gap-3 text-xs text-gray-500 mt-2">
+      <span>{chars} chars</span>
+      <span>{words} words</span>
+      <span>~{label}</span>
+    </div>
+  );
+}
+
 export default function History() {
   const { user, loading } = useAuth();
   const router = useRouter();
@@ -153,6 +171,7 @@ export default function History() {
                   </button>
                 </div>
               </div>
+              <ScriptStats text={item.output} />
               <pre className="whitespace-pre-wrap text-gray-300 text-xs leading-relaxed font-sans bg-gray-950 rounded-lg p-4 max-h-48 overflow-y-auto">
                 {item.output}
               </pre>
