@@ -10,7 +10,40 @@ Frontend (Vercel) ──► Backend (Railway) ──► PostgreSQL (Railway)
 
 ---
 
-## 1. Deploy Backend to Railway
+## 1. Docker (Local / Any Host)
+
+### Prerequisites
+- [Docker](https://docs.docker.com/get-docker/)
+- [Docker Compose](https://docs.docker.com/compose/install/)
+
+### Quick Start
+
+```bash
+# Copy and fill in your env vars
+cp .env.example .env
+
+# Start backend + PostgreSQL
+docker compose up -d
+
+# Run database schema
+docker compose exec app node scripts/init-db.js
+
+# Backend is now at http://localhost:3000
+```
+
+### Build and Run Manually
+
+```bash
+# Build image
+docker build -t clipforge-backend .
+
+# Run with PostgreSQL connection
+docker run -p 3000:3000 --env-file .env clipforge-backend
+```
+
+---
+
+## 2. Deploy Backend to Railway
 
 ### Prerequisites
 - [Railway account](https://railway.app)
@@ -41,28 +74,30 @@ Frontend (Vercel) ──► Backend (Railway) ──► PostgreSQL (Railway)
    ```
 
 4. **Deploy**
-   ```bash
-   # Connect your repo or use Railway CLI
-   railway up
-   ```
-   Or connect your GitHub repo in Railway dashboard.
+   - Connect your GitHub repo in Railway dashboard (auto-detects Node.js from `Dockerfile` or `package.json`)
+   - Or use Railway CLI:
+     ```bash
+     railway up
+     ```
 
 5. **Run database schema**
-   - Use Railway's PostgreSQL CLI or any Postgres client to run `schema.sql`
+   ```bash
+   # Option A: Use Railway CLI
+   railway run "node scripts/init-db.js"
+   
+   # Option B: Railway PostgreSQL CLI
+   # Copy the contents of schema.sql and paste into Railway's SQL console
+   ```
 
 6. **Set up Stripe webhook**
-   ```bash
-   # Get your Railway backend URL, then configure Stripe:
-   stripe listen --forward-to https://your-app.railway.app/api/webhook
-   # Copy the webhook signing secret to RAILWAY_STRIPE_WEBHOOK_SECRET
-   ```
-   Or configure in Stripe Dashboard: Settings → Webhooks → Add endpoint
+   - Configure in Stripe Dashboard: Settings → Webhooks → Add endpoint
    - Endpoint URL: `https://your-app.railway.app/api/webhook`
    - Events: `checkout.session.completed`, `customer.subscription.deleted`
+   - Copy the signing secret and set it as `STRIPE_WEBHOOK_SECRET`
 
 ---
 
-## 2. Deploy Frontend to Vercel
+## 3. Deploy Frontend to Vercel
 
 ### Steps
 
@@ -81,25 +116,52 @@ Frontend (Vercel) ──► Backend (Railway) ──► PostgreSQL (Railway)
 
 ---
 
-## 3. Local Development
+## 4. Local Development
+
+### Docker (recommended)
+
+```bash
+# Start everything
+docker compose up -d
+
+# Init database
+docker compose exec app node scripts/init-db.js
+
+# View logs
+docker compose logs -f app
+
+# Frontend (separate terminal)
+cd frontend && npm run dev
+```
+
+### Manual
 
 ```bash
 # Terminal 1: Backend
-cd backend
 cp .env.example .env   # Fill in your values
-node server.js          # Runs on port 3001
+node server.js
 
 # Terminal 2: Frontend
 cd frontend
-npm run dev             # Runs on port 3001 (Next.js auto-picks 3001 if 3000 taken)
+npm run dev
 
-# Terminal 3: Stripe webhook forwarding (for testing payments locally)
+# Terminal 3: Stripe webhook forwarding
 stripe listen --forward-to http://localhost:3001/api/webhook
 ```
 
 ---
 
-## 4. Post-Deployment Checklist
+## 5. Database Migrations
+
+- `schema.sql` — Full schema for fresh installs
+- `scripts/init-db.js` — Runs schema + all progressive migrations (safe for existing DBs)
+- `server.js` auto-runs incremental migrations on startup (`ALTER TABLE ADD COLUMN IF NOT EXISTS`)
+
+For production, run `node scripts/init-db.js` as a post-deploy step.
+
+---
+
+## 6. Post-Deployment Checklist
 
 - [ ] Backend health check: `GET https://your-app.railway.app/` returns `{"status":"ok","service":"ClipForge API"}`
 - [ ] Register a test user: `POST /api/auth/register`
@@ -109,19 +171,23 @@ stripe listen --forward-to http://localhost:3001/api/webhook
 - [ ] Stripe webhook: Make a test payment, verify user upgrades to "pro" in database
 - [ ] Frontend loads at your Vercel URL
 - [ ] Login → Dashboard → Generate flow works end-to-end
+- [ ] Daily credit: Verify `/api/generate/credits` returns `can_claim_daily` and `next_free_in_seconds`
+- [ ] History: Verify `/api/generate/history` returns past generations
+- [ ] Favorites: Verify `POST /api/generate/:id/favorite` toggles star status
+- [ ] Stats: Verify `/api/generate/stats` returns script counts
 
 ---
 
-## 5. Environment Variables Reference
+## 7. Environment Variables Reference
 
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `PORT` | No | Backend port (default: 3001) |
-| `DATABASE_URL` | Yes | PostgreSQL connection string |
-| `JWT_SECRET` | Yes | Secret for signing auth tokens |
-| `OPENAI_API_KEY` | Yes | OpenAI API key |
-| `STRIPE_SECRET_KEY` | Yes | Stripe secret key (sk_...) |
-| `STRIPE_WEBHOOK_SECRET` | Yes | Stripe webhook signing secret (whsec_...) |
-| `STRIPE_PRICE_ID` | Yes | Stripe Price ID for the subscription |
-| `CLIENT_URL` | No | Frontend URL (default: http://localhost:3001) |
-| `NODE_ENV` | No | `production` or `development` |
+| Variable | Required | Default | Description |
+|----------|----------|---------|-------------|
+| `PORT` | No | 3001 | Backend port |
+| `DATABASE_URL` | Yes | — | PostgreSQL connection string |
+| `JWT_SECRET` | Yes | — | Secret for signing auth tokens |
+| `OPENAI_API_KEY` | Yes | — | OpenAI API key |
+| `STRIPE_SECRET_KEY` | Yes | — | Stripe secret key (sk_...) |
+| `STRIPE_WEBHOOK_SECRET` | Yes | — | Stripe webhook signing secret (whsec_...) |
+| `STRIPE_PRICE_ID` | Yes | — | Stripe Price ID for the subscription |
+| `CLIENT_URL` | No | `http://localhost:3001` | Frontend URL for CORS |
+| `NODE_ENV` | No | `development` | `production` or `development` |

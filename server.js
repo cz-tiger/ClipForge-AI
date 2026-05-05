@@ -1,6 +1,16 @@
 require("dotenv").config();
 require("express-async-errors");
 
+// Validate required env vars in production
+if (process.env.NODE_ENV === "production") {
+  const required = ["DATABASE_URL", "JWT_SECRET", "OPENAI_API_KEY", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "STRIPE_PRICE_ID"];
+  const missing = required.filter((key) => !process.env[key]);
+  if (missing.length > 0) {
+    console.error("Missing required environment variables:", missing.join(", "));
+    process.exit(1);
+  }
+}
+
 const express = require("express");
 const cors = require("cors");
 
