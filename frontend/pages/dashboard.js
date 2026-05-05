@@ -132,17 +132,22 @@ export default function Dashboard() {
             >
               Default
             </button>
-            {templates.map((t) => (
+            {[...templates].sort((a, b) => b.use_count - a.use_count).map((t) => (
               <button
                 key={t.id}
                 onClick={() => setSelectedTemplate(t)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
                   selectedTemplate?.id === t.id
                     ? "bg-purple-600 text-white"
                     : "bg-gray-800 text-gray-400 hover:text-white"
                 }`}
               >
                 {t.name}
+                {t.use_count > 0 && (
+                  <span className={`text-[10px] ${selectedTemplate?.id === t.id ? "text-purple-300" : "text-gray-600"}`}>
+                    {t.use_count}
+                  </span>
+                )}
               </button>
             ))}
           </div>
