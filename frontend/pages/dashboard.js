@@ -170,12 +170,22 @@ export default function Dashboard() {
       {(credits === 0 || (credits !== null && credits <= 0)) && plan === "free" && (
         <div className="bg-yellow-900/30 border border-yellow-700 rounded-xl p-4 mb-8 text-center">
           <p className="text-yellow-300 mb-2">You&apos;re out of credits!</p>
-          <button
-            onClick={() => router.push("/pricing")}
-            className="text-purple-400 hover:underline text-sm"
-          >
-            Upgrade your plan &rarr;
-          </button>
+          <div className="flex items-center justify-center gap-4">
+            {stats?.total_scripts > 0 && (
+              <button
+                onClick={() => router.push("/history")}
+                className="text-purple-400 hover:underline text-sm"
+              >
+                Browse your {stats.total_scripts} scripts &rarr;
+              </button>
+            )}
+            <button
+              onClick={() => router.push("/pricing")}
+              className="text-green-400 hover:underline text-sm"
+            >
+              Upgrade your plan
+            </button>
+          </div>
         </div>
       )}
 
